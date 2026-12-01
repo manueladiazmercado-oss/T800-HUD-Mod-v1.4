@@ -73,7 +73,7 @@ for pack, activation in packs.items():
         raise SystemExit(f"Could not migrate built-in resource pack registration: {pack}")
 s = s.replace(
     'KeyMapping.Category category =\n                KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));',
-    'String category = "key.categories.t800hud";'
+    'String category = "key.category.t800hud.main";'
 )
 old = '''        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new HudRenderer());
 
@@ -123,7 +123,7 @@ edit("src/main/java/dev/t800/hud/ArmorScreen.java", [
     ("st.getEnchantments().entrySet()", "EnchantmentHelper.getEnchantments(st).entrySet()"),
     ("Holder<Enchantment> hd = en.getKey();", "Enchantment hd = en.getKey();"),
     ("Enchantment.getFullname(en.getKey(), en.getIntValue())",
-     "Enchantment.getFullname(en.getKey(), en.getValue())"),
+     "en.getKey().getFullname(en.getValue())"),
     ("en.getIntValue()", "en.getValue()"),
     ("hd.is(Enchantments.PROTECTION)", "hd == Enchantments.PROTECTION"),
     ("hd.is(Enchantments.FIRE_PROTECTION)", "hd == Enchantments.FIRE_PROTECTION"),
