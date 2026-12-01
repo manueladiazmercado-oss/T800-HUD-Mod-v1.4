@@ -1,0 +1,41 @@
+name: Build T-800 HUD Mod
+
+on:
+  push:
+    paths:
+      - "T800_HUD_Mod_v1.4.zip"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source archive
+        run: |
+          test -f T800_HUD_Mod_v1.4.zip
+          mkdir source
+          unzip -q T800_HUD_Mod_v1.4.zip -d source
+          test -f source/build.gradle
+          test -f source/assets-pack.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
+
+      - name: Build mod
+        working-directory: source
+        run: gradle build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t800hud-jar
+          path: source/build/libs/*.jar
+          if-no-files-found: error
