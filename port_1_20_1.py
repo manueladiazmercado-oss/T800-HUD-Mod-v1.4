@@ -13,7 +13,7 @@ def edit(rel, pairs):
     path.write_text(source)
 
 edit("build.gradle", [
-    ("fabric-loom' version '1.14-SNAPSHOT", "fabric-loom' version '1.3-SNAPSHOT"),
+    ("fabric-loom' version '1.14-SNAPSHOT", "fabric-loom' version '1.6.12"),
     ("options.release = 21", "options.release = 17"),
     ("JavaVersion.VERSION_21", "JavaVersion.VERSION_17"),
 ])
