@@ -119,8 +119,7 @@ edit("src/main/java/dev/t800/hud/HudRenderer.java", [
     ("e.getEffect().value()", "e.getEffect()"),
     ("fp.nutrition()", "fp.getNutrition()"),
     ("fp.saturation()", "fp.getSaturationModifier()"),
-    ("InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) x + 2, (int) y + 10, (int) (x + pw - 2), (int) (y + 92),\n                size, 0.0625f, lookX, lookY, p);",
-     "InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) x + 2, (int) y + 10, (int) (x + pw - 2), size, lookY, p);"),
+
 ])
 
 edit("src/main/java/dev/t800/hud/ArmorScreen.java", [
