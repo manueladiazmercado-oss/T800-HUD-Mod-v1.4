@@ -116,6 +116,11 @@ edit("src/main/java/dev/t800/hud/HudRenderer.java", [
      "g.blit(SKULL, 0, 0, 0f, 0f, 16, 16, 16, 16);"),
     ("st.get(DataComponents.FOOD)", "st.getItem().getFoodProperties()"),
     ("    static boolean survival(Minecraft mc)", "    public static boolean survival(Minecraft mc)"),
+    ("e.getEffect().value()", "e.getEffect()"),
+    ("fp.nutrition()", "fp.getNutrition()"),
+    ("fp.saturation()", "fp.getSaturationModifier()"),
+    ("InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) x + 2, (int) y + 10, (int) (x + pw - 2), (int) (y + 92),\n                size, 0.0625f, lookX, lookY, p);",
+     "InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) x + 2, (int) y + 10, (int) (x + pw - 2), size, lookY, p);"),
 ])
 
 edit("src/main/java/dev/t800/hud/ArmorScreen.java", [
@@ -126,11 +131,17 @@ edit("src/main/java/dev/t800/hud/ArmorScreen.java", [
     ("Enchantment.getFullname(en.getKey(), en.getIntValue())",
      "en.getKey().getFullname(en.getValue())"),
     ("en.getIntValue()", "en.getValue()"),
-    ("hd.is(Enchantments.PROTECTION)", "hd == Enchantments.PROTECTION"),
+    ("hd.is(Enchantments.PROTECTION)", "hd == Enchantments.ALL_DAMAGE_PROTECTION"),
     ("hd.is(Enchantments.FIRE_PROTECTION)", "hd == Enchantments.FIRE_PROTECTION"),
     ("hd.is(Enchantments.BLAST_PROTECTION)", "hd == Enchantments.BLAST_PROTECTION"),
     ("hd.is(Enchantments.PROJECTILE_PROTECTION)", "hd == Enchantments.PROJECTILE_PROTECTION"),
-    ("hd.is(Enchantments.FEATHER_FALLING)", "hd == Enchantments.FEATHER_FALLING"),
+    ("hd.is(Enchantments.FEATHER_FALLING)", "hd == Enchantments.FALL_PROTECTION"),
+    ("InventoryScreen.renderEntityInInventoryFollowsMouse(g, mx1, my1, mx2, my2, size, 0.0625f, lookX, lookY, p);",
+     "InventoryScreen.renderEntityInInventoryFollowsMouse(g, mx1, my1, mx2, size, lookY, p);"),
+])
+
+edit("src/main/java/dev/t800/hud/CombatAI.java", [
+    ("Items.MACE", "Items.NETHERITE_AXE"),
 ])
 
 edit("src/main/java/dev/t800/hud/Sounds.java", [
