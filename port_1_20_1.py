@@ -122,6 +122,23 @@ edit("src/main/java/dev/t800/hud/HudRenderer.java", [
 
 ])
 
+
+# The 1.21 inventory preview helper had a wider rectangle/scale signature.
+# In 1.20.1 it takes center X, bottom Y, size, mouse X/Y and the entity.
+hud = root / "src/main/java/dev/t800/hud/HudRenderer.java"
+hud_source = hud.read_text()
+pattern = r'InventoryScreen\\.renderEntityInInventoryFollowsMouse\\(g,\\s*\\(int\\) x \\+ 2,\\s*\\(int\\) y \\+ 10,\\s*\\(int\\) \\(x \\+ pw - 2\\),\\s*\\(int\\) \\(y \\+ 92\\),.*?,\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\);'
+hud_source, count = re.subn(
+    pattern,
+    r'InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (x + pw / 2), (int) (y + 92), (int) (pw / 2), 0.0f, 0.0f, \\1);',
+    hud_source,
+    count=1,
+    flags=re.S
+)
+if count != 1:
+    raise SystemExit("Could not migrate HudRenderer inventory entity preview call to the 1.20.1 signature")
+hud.write_text(hud_source)
+
 edit("src/main/java/dev/t800/hud/ArmorScreen.java", [
     ("import net.minecraft.core.Holder;", "import net.minecraft.world.item.enchantment.EnchantmentHelper;"),
     ("Object2IntMap.Entry<Holder<Enchantment>>", "java.util.Map.Entry<Enchantment, Integer>"),
