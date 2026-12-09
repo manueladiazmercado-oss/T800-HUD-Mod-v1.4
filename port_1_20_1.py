@@ -2,6 +2,7 @@ from pathlib import Path
 import json, sys
 
 root = Path(sys.argv[1])
+# Build environment uses Gradle 8.6 for Fabric Loom 1.6.12 compatibility.
 
 def edit(rel, pairs):
     path = root / rel
