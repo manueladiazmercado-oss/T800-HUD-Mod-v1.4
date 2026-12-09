@@ -127,7 +127,7 @@ edit("src/main/java/dev/t800/hud/HudRenderer.java", [
 # In 1.20.1 it takes center X, bottom Y, size, mouse X/Y and the entity.
 hud = root / "src/main/java/dev/t800/hud/HudRenderer.java"
 hud_source = hud.read_text()
-pattern = r'InventoryScreen\\.renderEntityInInventoryFollowsMouse\\(g,\\s*\\(int\\) x \\+ 2,\\s*\\(int\\) y \\+ 10,\\s*\\(int\\) \\(x \\+ pw - 2\\),\\s*\\(int\\) \\(y \\+ 92\\),.*?,\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\);'
+pattern = r'InventoryScreen\\.renderEntityInInventoryFollowsMouse\\(\\s*g,\\s*[^;]*?,\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\);'
 hud_source, count = re.subn(
     pattern,
     r'InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (x + pw / 2), (int) (y + 92), (int) (pw / 2), 0.0f, 0.0f, \\1);',
