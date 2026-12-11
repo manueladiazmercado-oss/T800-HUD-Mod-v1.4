@@ -148,7 +148,7 @@ jobs:
           replace("ArmorScreen.java", "import net.minecraft.core.Holder;\n", "")
           replace("ArmorScreen.java",
               "for (Object2IntMap.Entry<Holder<Enchantment>> en : st.getEnchantments().entrySet()) {",
-              "for (java.util.Map.Entry<Enchantment, Integer> en : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(st).entrySet()) {")
+              "for (java.util.Map.Entry<Enchantment, Integer> en : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(st).entrySet()) {", 2)
           replace("ArmorScreen.java", "Holder<Enchantment> hd = en.getKey();", "Enchantment hd = en.getKey();")
           replace("ArmorScreen.java", "int lv = en.getIntValue();", "int lv = en.getValue();")
           for old, new in [
@@ -159,9 +159,6 @@ jobs:
               ("hd.is(Enchantments.FEATHER_FALLING)", "hd == Enchantments.FEATHER_FALLING"),
           ]:
               replace("ArmorScreen.java", old, new)
-          replace("ArmorScreen.java",
-              "for (Object2IntMap.Entry<Holder<Enchantment>> en : st.getEnchantments().entrySet()) {",
-              "for (java.util.Map.Entry<Enchantment, Integer> en : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(st).entrySet()) {")
           replace("ArmorScreen.java",
               "Enchantment.getFullname(en.getKey(), en.getIntValue())",
               "Enchantment.getFullname(en.getKey(), en.getValue())")
