@@ -163,6 +163,43 @@ jobs:
               "Enchantment.getFullname(en.getKey(), en.getIntValue())",
               "Enchantment.getFullname(en.getKey(), en.getValue())")
 
+          # Remaining rendering, food, enchantment and 1.21-only content APIs.
+          replace("T800HudClient.java",
+              "ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerBuiltinResourcePack(",
+              "ResourceManagerHelper.registerBuiltinResourcePack(", 6)
+
+          replace("PlayerWatch.java", "use.getFoodProperties(pl) != null", "use.getItem().getFoodProperties() != null")
+          replace("HudRenderer.java", "st.getFoodProperties(null)", "st.getItem().getFoodProperties()", 3)
+          replace("HudRenderer.java", "fp.nutrition()", "fp.getNutrition()")
+          replace("HudRenderer.java", "fp.saturation()", "fp.getSaturationModifier()")
+
+          replace("HudRenderer.java", "g.pose().pushMatrix()", "g.pose().pushPose()", 4)
+          replace("HudRenderer.java", "g.pose().popMatrix()", "g.pose().popPose()", 4)
+          replace("HudRenderer.java", "g.pose().translate((float) x, (float) y);",
+                  "g.pose().translate((float) x, (float) y, 0.0F);", 3)
+          replace("HudRenderer.java", "g.pose().translate((float) dx, (float) dy);",
+                  "g.pose().translate((float) dx, (float) dy, 0.0F);")
+          replace("HudRenderer.java", "g.pose().scale(0.5f, 0.5f);", "g.pose().scale(0.5f, 0.5f, 1.0F);")
+          replace("HudRenderer.java", "g.pose().scale(scale, scale);", "g.pose().scale(scale, scale, 1.0F);")
+          replace("HudRenderer.java", "g.pose().scale(sc, sc);", "g.pose().scale(sc, sc, 1.0F);")
+
+          replace("HudRenderer.java",
+              "InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) x + 2, (int) y + 10, (int) (x + pw - 2), (int) (y + 92),\n                32, 0.0625f, (float) lx, (float) (y + 40), e);",
+              "InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (x + pw / 2), (int) (y + 92), 32, (float) lx, (float) (y + 40), e);")
+          replace("ArmorScreen.java",
+              "InventoryScreen.renderEntityInInventoryFollowsMouse(g, mx1, my1, mx2, my2, size, 0.0625f, lookX, lookY, p);",
+              "InventoryScreen.renderEntityInInventoryFollowsMouse(g, (mx1 + mx2) / 2, my2 - 8, size, lookX, lookY, p);")
+
+          replace("SceneAI.java", "Blocks.SPAWNER, Blocks.TRIAL_SPAWNER, Blocks.VAULT", "Blocks.SPAWNER")
+          replace("SceneAI.java", "Blocks.SHORT_GRASS", "Blocks.GRASS")
+          replace("CombatAI.java", "        if (st.is(Items.MACE)) return 6;\n", "")
+
+          replace("ArmorScreen.java", "Enchantments.PROTECTION", "Enchantments.ALL_DAMAGE_PROTECTION")
+          replace("ArmorScreen.java", "Enchantments.FEATHER_FALLING", "Enchantments.FALL_PROTECTION")
+          replace("ArmorScreen.java",
+              "Enchantment.getFullname(en.getKey(), en.getValue())",
+              "en.getKey().getFullname(en.getValue())")
+
           # Metadata and build toolchain for the requested game version.
           props = Path("gradle.properties")
           s = props.read_text()
