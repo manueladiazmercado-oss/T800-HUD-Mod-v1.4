@@ -43,9 +43,26 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Build mod
+      - name: Build mod (retry Maven Central rate limits)
         working-directory: source
-        run: gradle build --stacktrace
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt of 3"
+            set +e
+            gradle build --stacktrace 2>&1 | tee build.log
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests' build.log || [ "$attempt" -eq 3 ]; then
+              exit "$status"
+            fi
+            echo "Maven Central rate limit detected; waiting 45 seconds before retry."
+            sleep 45
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
