@@ -127,7 +127,7 @@ jobs:
           replace("HudRenderer.java",
               "g.blit(RenderPipelines.GUI_TEXTURED, SKULL, 0, 0, 0f, 0f, 16, 16, 16, 16);",
               "g.blit(SKULL, 0, 0, 0f, 0f, 16, 16, 16, 16);")
-          replace("HudRenderer.java", "e.getEffect().value().isBeneficial()", "e.getEffect().isBeneficial()")
+          replace("HudRenderer.java", "e.getEffect().value().isBeneficial()", "e.getEffect().isBeneficial()", 2)
           replace("HudRenderer.java", "st.get(DataComponents.FOOD) != null", "st.getFoodProperties(null) != null")
           replace("HudRenderer.java", "e.getEffect().value().getDisplayName()", "e.getEffect().getDisplayName()")
           replace("HudRenderer.java", "FoodProperties fp = st.get(DataComponents.FOOD);", "FoodProperties fp = st.getFoodProperties(null);")
