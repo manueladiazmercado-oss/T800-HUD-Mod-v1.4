@@ -1,9 +1,9 @@
-name: Build T-800 HUD Mod
+name: Build T-800 HUD Mod (Minecraft 1.20.1)
 
 on:
   push:
     paths:
-      - "T800_HUD_Mod_v1.4.zip"
+      - "T800_HUD_Mod_v1.5.zip"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
@@ -13,29 +13,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract source archive
+      - name: Extract v1.5 source
         run: |
-          test -f T800_HUD_Mod_v1.4.zip
+          test -f T800_HUD_Mod_v1.5.zip
           mkdir source
-          unzip -q T800_HUD_Mod_v1.4.zip -d source
+          unzip -q T800_HUD_Mod_v1.5.zip -d source
           test -f source/build.gradle
-          test -f source/assets-pack.zip
+          test -f source/gradle.properties
+
+      - name: Configure source for Minecraft 1.20.1
+        working-directory: source
+        run: |
+          sed -i "s/1.14-SNAPSHOT/1.6-SNAPSHOT/" build.gradle
+          sed -i 's/1.21.11/1.20.1/g' gradle.properties
+          sed -i 's/0.18.4/0.15.11/g' gradle.properties
+          sed -i 's/0.141.4+1.21.11/0.92.2+1.20.1/g' gradle.properties
+          sed -i 's/options.release = 21/options.release = 17/' build.gradle
+          sed -i 's/JavaVersion.VERSION_21/JavaVersion.VERSION_17/g' build.gradle
+          sed -i 's/\~1.21.11/\~1.20.1/g' src/main/resources/fabric.mod.json
+          sed -i 's/>=21/>=17/g' src/main/resources/fabric.mod.json
+          sed -i 's/>=0.18.1/>=0.15.11/g' src/main/resources/fabric.mod.json
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.2.1"
+          gradle-version: "8.10.2"
 
       - name: Build mod
         working-directory: source
-        run: gradle build
+        run: gradle build --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: t800hud-jar
+          name: t800hud-mc1.20.1
           path: source/build/libs/*.jar
           if-no-files-found: error
