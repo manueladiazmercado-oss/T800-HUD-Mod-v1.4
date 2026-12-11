@@ -21,18 +21,174 @@ jobs:
           test -f source/build.gradle
           test -f source/gradle.properties
 
-      - name: Configure source for Minecraft 1.20.1
+      - name: Port Minecraft 1.21 source APIs to 1.20.1
         working-directory: source
+        shell: bash
         run: |
-          sed -i "s/1.14-SNAPSHOT/1.6-SNAPSHOT/" build.gradle
-          sed -i 's/^minecraft_version=.*/minecraft_version=1.20.1/' gradle.properties
-          sed -i 's/^loader_version=.*/loader_version=0.15.11/' gradle.properties
-          sed -i 's/^fabric_version=.*/fabric_version=0.92.2+1.20.1/' gradle.properties
-          sed -i 's/options.release = 21/options.release = 17/' build.gradle
-          sed -i 's/JavaVersion.VERSION_21/JavaVersion.VERSION_17/g' build.gradle
-          sed -i 's/\~1.21.11/\~1.20.1/g' src/main/resources/fabric.mod.json
-          sed -i 's/>=21/>=17/g' src/main/resources/fabric.mod.json
-          sed -i 's/>=0.18.1/>=0.15.11/g' src/main/resources/fabric.mod.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+
+          root = Path("src/main/java/dev/t800/hud")
+
+          def replace(file, old, new, count=1):
+              p = root / file
+              s = p.read_text()
+              found = s.count(old)
+              if found != count:
+                  raise SystemExit(f"Port patch failed for {file}: expected {count} occurrence(s), found {found}: {old[:100]!r}")
+              p.write_text(s.replace(old, new))
+
+          # Fabric HUD/resource-pack APIs and key categories changed after 1.20.1.
+          replace("T800HudClient.java",
+              "import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;\nimport net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;\nimport net.fabricmc.fabric.api.resource.v1.ResourceLoader;\nimport net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;\n",
+              "import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;\nimport net.fabricmc.fabric.api.resource.ResourceManagerHelper;\nimport net.fabricmc.fabric.api.resource.ResourcePackActivationType;\nimport net.minecraft.server.packs.PackType;\n")
+          replace("T800HudClient.java", "import net.fabricmc.loader.api.ModContainer;\n", "")
+          replace("T800HudClient.java", "import net.minecraft.resources.Identifier;\n", "import net.minecraft.resources.ResourceLocation;\n")
+          replace("T800HudClient.java",
+              "    public static final TargetTracker TRACKER = new TargetTracker();\n",
+              "    public static final TargetTracker TRACKER = new TargetTracker();\n    private static final HudRenderer HUD_RENDERER = new HudRenderer();\n")
+          old_packs = """        // optional built-in resource packs (toggle in Options > Resource Packs)
+                  ModContainer self = FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow();
+                  ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath(MOD_ID, "t800_gui"), self,
+                          Component.literal("T-800 HUD Textures"), PackActivationType.DEFAULT_ENABLED);
+                  ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath(MOD_ID, "t800_food_color"), self,
+                          Component.literal("T-800 Liquid Metal Food (colored)"), PackActivationType.DEFAULT_ENABLED);
+                  ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath(MOD_ID, "t800_food_chrome"), self,
+                          Component.literal("T-800 Liquid Metal Food (pure chrome)"), PackActivationType.NORMAL);
+                  ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath(MOD_ID, "t800_weapons"), self,
+                          Component.literal("T-800 Weapon Textures"), PackActivationType.DEFAULT_ENABLED);
+                  ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath(MOD_ID, "t800_jetpack"), self,
+                          Component.literal("T-800 Jetpack Elytra"), PackActivationType.DEFAULT_ENABLED);
+                  ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath(MOD_ID, "t800_optics"), self,
+                          Component.literal("T-800 Spyglass Optics"), PackActivationType.DEFAULT_ENABLED);
+          """
+          new_packs = """        // Built-in resource packs supported by Fabric API 1.20.1.
+                  FabricLoader.getInstance().getModContainer(MOD_ID).ifPresent(self -> {
+                      ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerBuiltinResourcePack(
+                              new ResourceLocation(MOD_ID, "t800_gui"), self,
+                              Component.literal("T-800 HUD Textures"), ResourcePackActivationType.DEFAULT_ENABLED);
+                      ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerBuiltinResourcePack(
+                              new ResourceLocation(MOD_ID, "t800_food_color"), self,
+                              Component.literal("T-800 Liquid Metal Food (colored)"), ResourcePackActivationType.DEFAULT_ENABLED);
+                      ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerBuiltinResourcePack(
+                              new ResourceLocation(MOD_ID, "t800_food_chrome"), self,
+                              Component.literal("T-800 Liquid Metal Food (pure chrome)"), ResourcePackActivationType.NORMAL);
+                      ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerBuiltinResourcePack(
+                              new ResourceLocation(MOD_ID, "t800_weapons"), self,
+                              Component.literal("T-800 Weapon Textures"), ResourcePackActivationType.DEFAULT_ENABLED);
+                      ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerBuiltinResourcePack(
+                              new ResourceLocation(MOD_ID, "t800_jetpack"), self,
+                              Component.literal("T-800 Jetpack Elytra"), ResourcePackActivationType.DEFAULT_ENABLED);
+                      ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerBuiltinResourcePack(
+                              new ResourceLocation(MOD_ID, "t800_optics"), self,
+                              Component.literal("T-800 Spyglass Optics"), ResourcePackActivationType.DEFAULT_ENABLED);
+                  });
+          """
+          replace("T800HudClient.java", old_packs, new_packs)
+          replace("T800HudClient.java",
+              "        KeyMapping.Category category =\n                KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, \"main\"));",
+              "        String category = \"key.categories.t800hud\";")
+          old_hud = """        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new HudRenderer());
+
+                  // hide the vanilla bars while our custom bars are active
+                  HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR,
+                          orig -> (g, dt) -> { if (!hideVanillaBars()) orig.render(g, dt); });
+                  HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR,
+                          orig -> (g, dt) -> { if (!hideVanillaBars()) orig.render(g, dt); });
+                  HudElementRegistry.replaceElement(VanillaHudElements.ARMOR_BAR,
+                          orig -> (g, dt) -> { if (!hideVanillaBars()) orig.render(g, dt); });
+          """
+          new_hud = """        HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
+                      if (Config.hud) HUD_RENDERER.render(graphics, tickDelta);
+                  });
+          """
+          replace("T800HudClient.java", old_hud, new_hud)
+          replace("T800HudClient.java",
+              "    private static KeyMapping reg(String name, int key, KeyMapping.Category cat) {",
+              "    private static KeyMapping reg(String name, int key, String cat) {")
+
+          # 1.20.1 uses ResourceLocation, GuiGraphics' older blit signature,
+          # MobEffect instances, and ItemStack food properties.
+          replace("HudRenderer.java",
+              "import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;\nimport net.minecraft.client.DeltaTracker;\n",
+              "")
+          replace("HudRenderer.java", "import net.minecraft.client.renderer.RenderPipelines;\n", "")
+          replace("HudRenderer.java", "import net.minecraft.core.component.DataComponents;\n", "")
+          replace("HudRenderer.java", "import net.minecraft.resources.Identifier;\n", "import net.minecraft.resources.ResourceLocation;\n")
+          replace("HudRenderer.java", "public class HudRenderer implements HudElement {", "public class HudRenderer {")
+          replace("HudRenderer.java",
+              "private static final Identifier SKULL = Identifier.fromNamespaceAndPath(T800HudClient.MOD_ID, \"textures/gui/skull.png\");",
+              "private static final ResourceLocation SKULL = new ResourceLocation(T800HudClient.MOD_ID, \"textures/gui/skull.png\");")
+          replace("HudRenderer.java",
+              "    @Override\n    public void render(GuiGraphics g, DeltaTracker dt) {",
+              "    public void render(GuiGraphics g, float pt) {")
+          replace("HudRenderer.java", "        float pt = dt.getGameTimeDeltaPartialTick(true);\n", "")
+          replace("HudRenderer.java",
+              "g.blit(RenderPipelines.GUI_TEXTURED, SKULL, 0, 0, 0f, 0f, 16, 16, 16, 16);",
+              "g.blit(SKULL, 0, 0, 0f, 0f, 16, 16, 16, 16);")
+          replace("HudRenderer.java", "e.getEffect().value().isBeneficial()", "e.getEffect().isBeneficial()")
+          replace("HudRenderer.java", "st.get(DataComponents.FOOD) != null", "st.getFoodProperties(null) != null")
+          replace("HudRenderer.java", "e.getEffect().value().getDisplayName()", "e.getEffect().getDisplayName()")
+          replace("HudRenderer.java", "FoodProperties fp = st.get(DataComponents.FOOD);", "FoodProperties fp = st.getFoodProperties(null);")
+          replace("HudRenderer.java", "fp = st.get(DataComponents.FOOD);", "fp = st.getFoodProperties(null);")
+
+          replace("PlayerWatch.java", "import net.minecraft.core.component.DataComponents;\n", "")
+          replace("PlayerWatch.java", "use.get(DataComponents.FOOD) != null", "use.getFoodProperties(pl) != null")
+
+          replace("Sounds.java", "import net.minecraft.core.Holder;\n", "")
+          replace("Sounds.java", "import net.minecraft.resources.Identifier;\n", "import net.minecraft.resources.ResourceLocation;\n")
+          replace("Sounds.java",
+              "Identifier.fromNamespaceAndPath(T800HudClient.MOD_ID, n)",
+              "new ResourceLocation(T800HudClient.MOD_ID, n)")
+          replace("Sounds.java", "SimpleSoundInstance.forUI(Holder.direct(ev), pitch)", "SimpleSoundInstance.forUI(ev, pitch)")
+
+          # 1.20.1 enchantments are stored as Enchantment -> level, not Holder entries.
+          replace("ArmorScreen.java", "import it.unimi.dsi.fastutil.objects.Object2IntMap;\n", "")
+          replace("ArmorScreen.java", "import net.minecraft.core.Holder;\n", "")
+          replace("ArmorScreen.java",
+              "for (Object2IntMap.Entry<Holder<Enchantment>> en : st.getEnchantments().entrySet()) {",
+              "for (java.util.Map.Entry<Enchantment, Integer> en : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(st).entrySet()) {")
+          replace("ArmorScreen.java", "Holder<Enchantment> hd = en.getKey();", "Enchantment hd = en.getKey();")
+          replace("ArmorScreen.java", "int lv = en.getIntValue();", "int lv = en.getValue();")
+          for old, new in [
+              ("hd.is(Enchantments.PROTECTION)", "hd == Enchantments.PROTECTION"),
+              ("hd.is(Enchantments.FIRE_PROTECTION)", "hd == Enchantments.FIRE_PROTECTION"),
+              ("hd.is(Enchantments.BLAST_PROTECTION)", "hd == Enchantments.BLAST_PROTECTION"),
+              ("hd.is(Enchantments.PROJECTILE_PROTECTION)", "hd == Enchantments.PROJECTILE_PROTECTION"),
+              ("hd.is(Enchantments.FEATHER_FALLING)", "hd == Enchantments.FEATHER_FALLING"),
+          ]:
+              replace("ArmorScreen.java", old, new)
+          replace("ArmorScreen.java",
+              "for (Object2IntMap.Entry<Holder<Enchantment>> en : st.getEnchantments().entrySet()) {",
+              "for (java.util.Map.Entry<Enchantment, Integer> en : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(st).entrySet()) {")
+          replace("ArmorScreen.java",
+              "Enchantment.getFullname(en.getKey(), en.getIntValue())",
+              "Enchantment.getFullname(en.getKey(), en.getValue())")
+
+          # Metadata and build toolchain for the requested game version.
+          props = Path("gradle.properties")
+          s = props.read_text()
+          s = s.replace("minecraft_version=1.21.11", "minecraft_version=1.20.1")
+          s = s.replace("loader_version=0.18.4", "loader_version=0.15.11")
+          s = s.replace("fabric_version=0.141.4+1.21.11", "fabric_version=0.92.2+1.20.1")
+          s = s.replace("mod_version=1.5.0", "mod_version=1.5.0+1.20.1")
+          props.write_text(s)
+
+          build = Path("build.gradle")
+          s = build.read_text().replace("1.14-SNAPSHOT", "1.6.12")
+          s = s.replace("options.release = 21", "options.release = 17")
+          s = s.replace("JavaVersion.VERSION_21", "JavaVersion.VERSION_17")
+          build.write_text(s)
+
+          meta = Path("src/main/resources/fabric.mod.json")
+          data = json.loads(meta.read_text())
+          data["depends"]["minecraft"] = "~1.20.1"
+          data["depends"]["java"] = ">=17"
+          data["depends"]["fabricloader"] = ">=0.15.11"
+          meta.write_text(json.dumps(data, indent=2) + "\n")
+          print("Minecraft 1.20.1 source port patches applied.")
+          PY
 
       - uses: actions/setup-java@v4
         with:
@@ -41,28 +197,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.7"
 
-      - name: Build mod (retry Maven Central rate limits)
+      - name: Build mod
         working-directory: source
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            echo "Build attempt $attempt of 3"
-            set +e
-            gradle build --stacktrace 2>&1 | tee build.log
-            status=${PIPESTATUS[0]}
-            set -e
-            if [ "$status" -eq 0 ]; then
-              exit 0
-            fi
-            if ! grep -Eq '429|Too Many Requests' build.log || [ "$attempt" -eq 3 ]; then
-              exit "$status"
-            fi
-            echo "Maven Central rate limit detected; waiting 45 seconds before retry."
-            sleep 45
-          done
-          exit 1
+        run: gradle build --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
